@@ -62,6 +62,9 @@ a{color:var(--c)}
 nav{position:fixed;inset:auto 0 0 0;z-index:6;background:var(--leaf);border-top:1px solid var(--box);display:flex;padding-bottom:var(--sb)}
 nav button{flex:1;border:0;background:none;height:var(--bar);font-weight:500;color:var(--mute);position:relative;padding:0 2px}
 nav button[aria-current=page]{color:var(--c);font-weight:600;box-shadow:inset 0 3px 0 var(--c)}
+nav.six button{font-size:14.5px;padding:0}
+nav.six i{top:6px}
+@media(max-width:379px){nav.six button{font-size:13.5px}}
 nav i{position:absolute;top:11px;margin-left:4px;background:var(--red);color:#fff;font:600 12px/19px var(--txt);min-width:19px;padding:0 5px;border-radius:10px}
 main{max-width:760px;margin:0 auto;padding:18px 20px calc(var(--bar) + 28px + var(--sb))}
 main.wide{max-width:1240px}
@@ -95,7 +98,9 @@ main.wide{max-width:1240px}
 .f>span{display:block;font-weight:500;margin-bottom:5px}
 .f input,.f select,.f textarea{width:100%}
 .f textarea{min-height:140px;resize:vertical;white-space:pre;overflow:auto}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}
+input::-webkit-date-and-time-value{text-align:left}
 .chk{display:flex;gap:12px;align-items:center;min-height:46px}
 .chk input{width:22px;height:22px;accent-color:var(--c);flex:none}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
@@ -125,6 +130,12 @@ main.wide{max-width:1240px}
 .item .g{flex:1;min-width:0}
 .item .g b{display:block;font-weight:600;overflow-wrap:anywhere}
 .item .r{text-align:right;flex:none}
+.lv{padding:14px 0;border-bottom:1px solid var(--rule)}
+.lv p{margin-top:2px;overflow-wrap:anywhere}
+.lv>.btn{margin-top:10px}
+.ln{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.ln b{font-weight:600}.ln>:last-child{flex:none}
+.wait{color:var(--wait)}
 .count{display:flex;flex-wrap:wrap;gap:4px 18px}
 .count b{margin-right:5px}
 
@@ -349,17 +360,17 @@ function start() {
   });
 }
 ACT.retry = function () { boot(); };
-function setState(st) { S.st = st; S.mt = null; S.skew = st.now - Date.now(); S.dept = st.dept; S.url = GS ? st.url : location.href.split(/[?#]/)[0]; paint(st.colour); }
+function setState(st) { S.st = st; S.mt = null; S.skew = st.now - Date.now(); leaveBadge(); S.dept = st.dept; S.url = GS ? st.url : location.href.split(/[?#]/)[0]; paint(st.colour); }
 
 /* ================= Frame ================= */
 function isAdmin() { return S.user && S.user.role === 'ADMIN'; }
 function initials(n) { var p = String(n || '').trim().split(/\s+/); return ((p[0] || '').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase(); }
 function frame() {
-  var tabs = isAdmin() ? [['home', 'Today'], ['staff', 'Staff'], ['month', 'Month'], ['chat', 'Chat'], ['set', 'Settings']] : [['home', 'Today'], ['month', 'Month'], ['chat', 'Chat']];
+  var tabs = isAdmin() ? [['home', 'Today'], ['staff', 'Staff'], ['month', 'Month'], ['leave', 'Leave'], ['chat', 'Chat'], ['set', 'Settings']] : [['home', 'Today'], ['month', 'Month'], ['leave', 'Leave'], ['chat', 'Chat']];
   if (!S.st.chat) tabs = tabs.filter(function (t) { return t[0] !== 'chat'; });
   $('app').innerHTML = '<div class="top"><div><div class="t"><h1 id="hT"></h1><p id="hS"></p></div><button class="d" type="button" data-a="date" id="hD" hidden>Change date</button><button type="button" data-a="account" aria-label="Your account">' + esc(initials(S.user.name)) + '</button></div></div>' +
-    '<nav aria-label="Menu">' + tabs.map(function (t) { return '<button type="button" data-a="tab" data-t="' + t[0] + '">' + t[1] + (t[0] === 'chat' ? '<i id="bdg" hidden></i>' : '') + '</button>'; }).join('') + '</nav><div id="hero"></div><main id="m"></main>';
-  badge();
+    '<nav aria-label="Menu"' + (tabs.length > 5 ? ' class="six"' : '') + '>' + tabs.map(function (t) { return '<button type="button" data-a="tab" data-t="' + t[0] + '">' + t[1] + (t[0] === 'chat' ? '<i id="bdg" hidden></i>' : t[0] === 'leave' ? '<i id="lvb" hidden></i>' : '') + '</button>'; }).join('') + '</nav><div id="hero"></div><main id="m"></main>';
+  badge(); leaveBadge();
 }
 function head(t, s, hero, date) { $('hT').textContent = t; $('hS').textContent = s || ''; $('hS').hidden = !s; $('hero').innerHTML = hero || ''; $('hD').hidden = !date; }
 ACT.tab = function (b, d) { go(d.t); };
@@ -372,7 +383,7 @@ function go(t) {
   S.tab = t; mark(t);
   $('m').className = t === 'month' && isAdmin() ? 'wide' : t === 'chat' ? 'chat' : '';
   window.scrollTo(0, 0);
-  ({ home: isAdmin() ? adminHome : home, staff: staffPage, month: isAdmin() ? rollPage : myMonth, chat: chatPage, set: setPage })[t]();
+  ({ home: isAdmin() ? adminHome : home, staff: staffPage, month: isAdmin() ? rollPage : myMonth, leave: leavePage, chat: chatPage, set: setPage })[t]();
 }
 function page(html) { $('m').innerHTML = html; thumbs(); }
 function loading() { page('<div class="load">Loading…</div>'); }
@@ -686,11 +697,69 @@ ACT.calDay = function (b, d) {
   $('calInfo').className = ''; $('calInfo').innerHTML = h;
 };
 
+/* ================= Leave ================= */
+var LST = { Waiting: ['Waiting', 'wait'], Approved: ['Approved', 'good'], Declined: ['Declined', 'red'], Cancelled: ['Cancelled', 'mute'] };
+function span(l) { return l.from === l.to ? dLong(l.from) : dShort(l.from) + ' to ' + dShort(l.to) + (l.to.slice(0, 4) !== S.st.day.slice(0, 4) ? ' ' + l.to.slice(0, 4) : ''); }
+function days(n) { return n + (n === 1 ? ' day' : ' days'); }
+function leavePage() { head('Leave', S.dept); load('leaves', {}, drawLeave); }
+function drawLeave(d) {
+  S.lv = d; S.st.leave = d.news;
+  if (d.news.dec.length) lsSet('lv_' + S.user.id, String(Math.max.apply(null, d.news.dec)));
+  leaveBadge();
+  function tag(l) { var t = LST[l.st] || [l.st, 'mute']; return '<b class="' + t[1] + '">' + esc(t[0]) + '</b>'; }
+  function own(l) {
+    return '<div class="lv"><div class="ln"><b>' + span(l) + '</b>' + tag(l) + '</div><p class="mute">' + days(l.n) + ', ' + esc(l.reason) + '</p>' + (l.note ? '<p>Admin: ' + esc(l.note) + '</p>' : '') +
+      (l.st === 'Waiting' ? '<button class="btn sm" type="button" data-a="lvCancel" data-i="' + esc(l.id) + '">Cancel request</button>' : '') + '</div>';
+  }
+  function ask(l) {
+    var with_ = d.all.filter(function (x) { return x.id !== l.id && x.emp !== l.emp && x.st === 'Approved' && x.from <= l.to && x.to >= l.from; }).map(function (x) { return esc(x.name); });
+    return '<div class="lv"><div class="ln"><b>' + esc(l.name) + '</b><span class="mute">' + days(l.n) + '</span></div><p>' + span(l) + '</p><p class="mute">' + esc(l.reason) + '</p>' +
+      (with_.length ? '<p class="wait">Also on leave then: ' + with_.join(', ') + '</p>' : '') +
+      (l.emp === S.user.id ? '<p class="mute">Another admin has to decide your own leave.</p>' : '<div class="btns" style="margin-top:10px"><button class="btn sm main" type="button" data-a="lvYes" data-i="' + esc(l.id) + '">Approve</button><button class="btn sm" type="button" data-a="lvNo" data-i="' + esc(l.id) + '">Decline</button></div>') + '</div>';
+  }
+  function gone(l) {
+    return '<div class="lv"><div class="ln"><b>' + esc(l.name) + '</b>' + tag(l) + '</div><p>' + span(l) + ', ' + days(l.n) + '</p><p class="mute">' + esc(l.reason) + (l.by ? '<br>By ' + esc(l.by) : '') + (l.note ? ': ' + esc(l.note) : '') + '</p>' +
+      (l.st === 'Approved' && l.to >= d.today && l.emp !== S.user.id ? '<button class="btn sm" type="button" data-a="lvNo" data-i="' + esc(l.id) + '">Call off leave</button>' : '') + '</div>';
+  }
+  function sec(t, l, f, none) { return l.length || none ? '<div class="sec"><h2>' + t + '</h2>' + (l.length ? '<span class="mute small">' + l.length + '</span>' : '') + '</div><div class="card' + (l.length ? '' : ' pad mute') + '">' + (l.length ? l.map(f).join('') : none) + '</div>' : ''; }
+  var h = '';
+  if (isAdmin()) h += sec('Waiting for you', d.all.filter(function (l) { return l.st === 'Waiting'; }), ask, 'No leave requests right now.') +
+    sec('Approved leave', d.all.filter(function (l) { return l.st === 'Approved'; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; }), gone);
+  if (S.user.id !== 'ADMIN') h += '<div class="sec"><h2>Ask for leave</h2></div><form class="card pad" data-s="lv"><div class="two"><label class="f"><span>From</span><input type="date" name="from" id="lvF" required value="' + d.today + '"></label><label class="f"><span>To</span><input type="date" name="to" id="lvT" required value="' + d.today + '"></label></div>' +
+    '<label class="f"><span>Reason</span><textarea name="reason" required minlength="3" maxlength="300" style="min-height:84px;white-space:pre-wrap" placeholder="e.g. family function"></textarea></label><button class="btn main big" type="submit">Send request</button></form>' +
+    sec('Your requests', d.mine, own, 'You have not asked for any leave yet.');
+  if (isAdmin()) h += sec('Earlier requests', d.old, gone);
+  page(h);
+  if ($('lvF')) $('lvF').onchange = function () { if ($('lvT').value < this.value) $('lvT').value = this.value; };
+}
+/** Number on the Leave tab: requests to decide, or new answers to your own. */
+function leaveBadge() {
+  var b = $('lvb'), n = S.st && S.st.leave, seen = +(lsGet('lv_' + (S.user ? S.user.id : '')) || 0); if (!b || !n) return;
+  var c = n.wait + n.dec.filter(function (t) { return t > seen; }).length;
+  b.hidden = !c; b.textContent = c;
+}
+SUB.lv = function (o, btn) {
+  run(btn, 'leaveAsk', o, function (d) { drawLeave(d); window.scrollTo(0, 0); toast('Request sent to the admin'); }, 'Sending…');
+};
+ACT.lvCancel = function (b, d) { run(b, 'leaveCancel', { id: d.i }, function (r) { drawLeave(r); toast('Request cancelled'); }); };
+ACT.lvYes = function (b, d) {
+  run(b, 'leaveDecide', { id: d.i, ok: true }, function (r) {
+    drawLeave(r); toast(r.skip.length ? 'Approved. Attendance was already marked on ' + r.skip.map(dShort).join(', ') + ', so those days stay as they are.' : 'Leave approved');
+  });
+};
+ACT.lvNo = function (b, d) {
+  var l = S.lv.all.filter(function (x) { return x.id === d.i; })[0], off = l.st === 'Approved';
+  panel(off ? 'Call off leave' : 'Decline leave', '<p><b>' + esc(l.name) + '</b>, ' + span(l) + '</p><form data-s="lvNo" style="margin-top:14px"><input type="hidden" name="id" value="' + esc(l.id) + '"><label class="f"><span>Message to them (optional)</span><input name="note" maxlength="200" placeholder="e.g. hearing on this date"></label><div class="btns"><button class="btn danger full" type="submit">' + (off ? 'Call off leave' : 'Decline leave') + '</button></div></form>');
+};
+SUB.lvNo = function (o, btn) {
+  run(btn, 'leaveDecide', { id: o.id, ok: false, note: o.note }, function (r) { closePanel(); drawLeave(r); toast('Saved'); });
+};
+
 /* ================= Admin: today ================= */
 S.flt = '';
 function adminHome() {
   head(S.dept, dLong(S.day || S.st.day), '<div class="hero cnt">' + ['Present', 'Late', 'Visits', 'Not in'].map(function (t) { return '<button type="button" disabled><b>–</b><span>' + t + '</span></button>'; }).join('') + '</div>', true);
-  load('dayView', { day: S.day || '' }, function (v) { S.dv = v; S.day = v.day === v.today ? '' : v.day; drawDay(); });
+  load('dayView', { day: S.day || '' }, function (v) { S.dv = v; S.day = v.day === v.today ? '' : v.day; S.st.leave = v.leave; leaveBadge(); drawDay(); });
 }
 /** Which heading a person comes under, from the last place they marked. */
 function groupOf(x, v) {
@@ -723,6 +792,7 @@ function drawDay() {
   var office = v.places.filter(function (p) { return p.on && p.lat === null; }), me = S.user.id === 'ADMIN' ? '' : buttons(), e = S.st.entry;
   page((S.user.id === 'ADMIN' ? '' : '<div class="sec"><h2>You</h2><span class="mute small">' + (onDuty(e) ? e.outT ? 'Done for today' : 'On duty since ' + t12(e.inT) : 'Not marked yet') + '</span></div>' + me) +
     (office.length ? '<div class="note' + (me ? ' gap' : '') + '">Location not set: ' + esc(office.map(function (p) { return p.name; }).join(', ')) + '. Set it in Settings when you are there.</div>' : '') +
+    (v.leave.wait ? '<button class="note" style="display:block;width:100%;text-align:left' + (me ? ';margin-top:16px' : '') + '" type="button" data-a="tab" data-t="leave"><b>' + v.leave.wait + (v.leave.wait === 1 ? ' leave request' : ' leave requests') + ' waiting.</b> Tap to decide.</button>' : '') +
     (v.off ? '<p class="mute">' + (v.off === 'WO' ? 'Weekly off' : 'Holiday: ' + esc(v.off)) + '</p>' : '') +
     (v.list.length ? order.map(function (k) { return g[k] ? '<div class="sec"><h2>' + k + '</h2><span class="mute small">' + g[k].length + '</span></div><div class="card">' + g[k].map(row).join('') + '</div>' : ''; }).join('') || '<p class="load">Nobody here.</p>' :
       '<div class="card pad"><h2 style="font-size:20px">Add your staff first</h2><p style="margin:6px 0 16px">Each employee gets an ID and a PIN. You can also paste the whole list from Excel.</p><button class="btn main" type="button" data-a="tab" data-t="staff">Add staff</button></div>') +
